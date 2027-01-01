@@ -228,3 +228,144 @@ public class PdfExamParserEngine {
             float y = chunks.get(i).y;
             for (int j = i; j < Math.min(i + 5, chunks.size()); j++) {
                 if (Math.abs(chunks.get(j).y - y) > 4f) break;
+                token.append(chunks.get(j).text);
+                String t = token.toString().trim();
+                if (t.equals(target + ".") || t.equals("Q" + target) || t.equals("Q." + target) || t.equals(target + ")")) {
+                    return y;
+                }
+            }
+        }
+        return defaultH * 0.12f;
+    }
+
+    private static JSONObject parseSingleQuestion(int qNum, String block, int ansIdx, String exp) throws Exception {
+        JSONObject obj = new JSONObject();
+        obj.put("num", qNum);
+        obj.put("topic", mapSection(qNum));
+
+        Pattern optPat = Pattern.compile("(?:^|\\n|\\s{2,})\\(?([A-Ea-e1-5])\\)?\\s*[.):\\-]\\s+");
+        Matcher om = optPat.matcher(block);
+        List<int[]> optPos = new ArrayList<>();
+        while (om.find()) {
+            optPos.add(new int[]{om.start(), om.end()});
+        }
+
+        String qText = block;
+        JSONArray opts = new JSONArray();
+        if (optPos.size() >= 4) {
+            qText = block.substring(0, optPos.get(0)[0]).trim();
+            int count = Math.min(5, optPos.size());
+            for (int i = 0; i < count; i++) {
+                int s = optPos.get(i)[1];
+                int e = (i + 1 < optPos.size()) ? optPos.get(i + 1)[0] : block.length();
+                opts.put(block.substring(s, e).trim().replaceAll("\\s+", " "));
+            }
+        }
+        while (opts.length() < 5) opts.put("Option " + (char) ('A' + opts.length()));
+
+        obj.put("q", buildHtmlWithTables(qText));
+        obj.put("options", opts);
+        obj.put("ans", ansIdx);
+        obj.put("exp", exp.isEmpty() ? "Refer to official answer key." : exp);
+        return obj;
+    }
+
+    private static String buildHtmlWithTables(String text) {
+        String[] lines = text.split("\n");
+        StringBuilder out = new StringBuilder();
+        List<String[]> tableRows = new ArrayList<>();
+        for (String line : lines) {
+            if (line.contains(" | ")) {
+                tableRows.add(line.split("\\s*\\|\\s*"));
+            } else {
+                if (tableRows.size() >= 2) out.append(renderHtmlTable(tableRows));
+                else for (String[] r : tableRows) out.append(String.join(" ", r)).append("<br>");
+                tableRows.clear();
+                out.append(line.trim()).append("<br>");
+            }
+        }
+        if (tableRows.size() >= 2) out.append(renderHtmlTable(tableRows));
+        return out.toString();
+    }
+
+    private static String renderHtmlTable(List<String[]> rows) {
+        StringBuilder t = new StringBuilder("<div style='overflow-x:auto;margin:8px 0;'><table style='border-collapse:collapse;width:100%;font-size:13px;'>");
+        for (int r = 0; r < rows.size(); r++) {
+            t.append("<tr>");
+            for (String cell : rows.get(r)) {
+                String tag = (r == 0) ? "th" : "td";
+                t.append("<").append(tag).append(" style='border:1px solid #cbd5e1;padding:5px 8px;text-align:center;'>")
+                 .append(cell).append("</").append(tag).append(">");
+            }
+            t.append("</tr>");
+        }
+        t.append("</table></div>");
+        return t.toString();
+    }
+
+    private static String mapSection(int q) {
+        if (q <= 75) return "Logical Reasoning";
+        if (q <= 100) return "Abstract Reasoning";
+        if (q <= 150) return "Quantitative Aptitude";
+        return "Verbal Ability & RC";
+    }
+
+    private static Map<Integer, Integer> parseAnswerKey(String keyText) {
+        Map<Integer, Integer> map = new HashMap<>();
+        Matcher m = Pattern.compile("(\\d{1,3})\\s*[.):\\-]\\s*\\(?([A-Ea-e1-5])\\)?").matcher(keyText);
+        while (m.find()) {
+            int q = Integer.parseInt(m.group(1));
+            char c = Character.toUpperCase(m.group(2).charAt(0));
+            int idx = (c >= '1' && c <= '5') ? (c - '1') : (c - 'A');
+            if (q >= 1 && q <= 200 && idx >= 0 && idx <= 4) map.put(q, idx);
+        }
+        return map;
+    }
+
+    private static Map<Integer, String> parseExplanations(String keyText) {
+        Map<Integer, String> map = new HashMap<>();
+        Matcher m = Pattern.compile("(?m)(?:^|\\n)\\s*(\\d{1,3})\\s*[.):\\-]\\s*(.+?)(?=(?:\\n\\s*\\d{1,3}\\s*[.):\\-])|$)", Pattern.DOTALL).matcher(keyText);
+        while (m.find()) {
+            int q = Integer.parseInt(m.group(1));
+            if (q >= 1 && q <= 200) map.put(q, m.group(2).trim());
+        }
+        return map;
+    }
+
+    private static Bitmap renderPageBitmap(PdfRenderer renderer, int pageIdx, int targetW) {
+        PdfRenderer.Page page = renderer.openPage(pageIdx);
+        int w = targetW;
+        int h = (int) ((float) page.getHeight() / page.getWidth() * targetW);
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        bmp.eraseColor(Color.WHITE);
+        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+        page.close();
+        return bmp;
+    }
+
+    private static String cropQuestionBandBase64(PdfRenderer renderer, int pageIdx, float yRatioStart, float yRatioEnd) {
+        try {
+            Bitmap full = renderPageBitmap(renderer, pageIdx, 1100);
+            int y1 = Math.max(0, Math.min(full.getHeight() - 20, (int) (full.getHeight() * yRatioStart)));
+            int y2 = Math.max(y1 + 20, Math.min(full.getHeight(), (int) (full.getHeight() * yRatioEnd)));
+            Bitmap cropped = Bitmap.createBitmap(full, 0, y1, full.getWidth(), y2 - y1);
+            full.recycle();
+
+            int[] pixels = new int[cropped.getWidth() * cropped.getHeight()];
+            cropped.getPixels(pixels, 0, cropped.getWidth(), 0, 0, cropped.getWidth(), cropped.getHeight());
+            for (int i = 0; i < pixels.length; i++) {
+                int p = pixels[i];
+                int r = (p >> 16) & 0xff, g = (p >> 8) & 0xff, b = p & 0xff;
+                if (r > 208 && g > 208 && b > 208) pixels[i] = Color.WHITE;
+            }
+            cropped.setPixels(pixels, 0, cropped.getWidth(), 0, 0, cropped.getWidth(), cropped.getHeight());
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            cropped.compress(Bitmap.CompressFormat.JPEG, 78, baos);
+            cropped.recycle();
+            return "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+}
