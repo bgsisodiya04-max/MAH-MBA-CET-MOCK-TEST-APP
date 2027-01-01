@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100dvh; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0f172a; color: #f8fafc;
+  }
+  .screen {
+    display: none; width: 100%; height: 100dvh; flex-direction: column;
+    background: #0f172a;
+  }
+  .screen.active { display: flex; }
+
+  /* HOME SCREEN - FULL STRETCH ZERO BLACK SPACE */
+  .home-wrap {
+    flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+    padding: 12px; gap: 12px; overflow-y: auto;
+  }
+  .card {
+    background: #1e293b; border: 1px solid #334155; border-radius: 16px;
+    padding: 16px; display: flex; flex-direction: column; justify-content: center;
+  }
+  .card-load { flex: 1.1; }
+  .card-ai { flex: 2.2; }
+  .card-web { flex: 0.9; }
+
+  .sec-label {
+    font-size: 13px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.6px; color: #94a3b8; margin-bottom: 10px;
+  }
+  .btn-big {
+    width: 100%; min-height: 58px; border: none; border-radius: 14px;
+    font-size: 17px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    transition: transform 0.1s ease;
+  }
+  .btn-big:active { transform: scale(0.98); }
+  .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff; box-shadow: 0 4px 14px rgba(37,99,235,0.4); }
+  .btn-emerald { background: linear-gradient(135deg, #059669, #047857); color: #ffffff; box-shadow: 0 4px 14px rgba(5,150,105,0.4); }
+  .btn-amber { background: linear-gradient(135deg, #d97706, #b45309); color: #ffffff; }
+  .btn-slate { background: #334155; color: #f1f5f9; }
+
+  .row-2 { display: flex; gap: 10px; width: 100%; }
+  .row-2 > * { flex: 1; }
+
+  select, input, textarea {
+    width: 100%; background: #0f172a; color: #f8fafc;
+    border: 1.5px solid #475569; border-radius: 12px;
+    padding: 13px 14px; font-size: 15px; outline: none;
+  }
+  select:focus, input:focus, textarea:focus { border-color: #3b82f6; }
+  textarea { resize: none; height: 68px; line-height: 1.35; }
+
+  .chip-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%;
+  }
+  .chip-btn {
+    min-height: 50px; background: #0f172a; border: 1.5px solid #475569;
+    color: #e2e8f0; border-radius: 12px; font-size: 14px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .chip-btn:active { background: #334155; }
+
+  /* LOADING OVERLAY */
+  .overlay {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.94);
+    z-index: 999; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center;
+  }
+  .overlay.active { display: flex; }
+  .spinner {
+    width: 52px; height: 52px; border: 5px solid #334155; border-top-color: #3b82f6;
+    border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 18px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* EXAM SCREEN - FULL HEIGHT STRETCH */
+  .exam-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; background: #1e293b; border-bottom: 1px solid #334155;
+    gap: 8px; flex-shrink: 0;
+  }
+  .badge {
+    background: #0f172a; border: 1px solid #334155; padding: 8px 12px;
+    border-radius: 10px; font-size: 14px; font-weight: 800; color: #38bdf8;
+  }
+  .top-btn {
+    min-height: 44px; padding: 0 14px; border-radius: 10px; border: none;
+    font-size: 14px; font-weight: 800; cursor: pointer;
+  }
+  .exam-body {
+    flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+    padding: 12px; overflow-y: auto; gap: 12px;
+  }
+  .q-box {
+    background: #1e293b; border: 1px solid #334155; border-radius: 14px;
+    padding: 15px; font-size: 16px; line-height: 1.5; color: #f8fafc;
+    flex: 1; overflow-y: auto;
+  }
+  .q-box img { max-width: 100%; border-radius: 8px; margin-top: 10px; background: #fff; padding: 4px; }
+  .opts-wrap {
+    display: flex; flex-direction: column; gap: 9px; flex-shrink: 0;
+  }
+  .opt-btn {
+    width: 100%; min-height: 56px; background: #1e293b; border: 2px solid #334155;
+    border-radius: 13px; padding: 12px 14px; color: #f8fafc;
+    font-size: 15.5px; font-weight: 600; text-align: left;
+    display: flex; align-items: center; gap: 12px; cursor: pointer;
+  }
+  .opt-btn.selected { background: #1e3a8a; border-color: #3b82f6; }
+  .opt-btn.correct { background: #064e3b; border-color: #10b981; }
+  .opt-btn.wrong { background: #7f1d1d; border-color: #ef4444; }
+  .opt-tag {
+    width: 32px; height: 32px; border-radius: 8px; background: #0f172a;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px; flex-shrink: 0;
+  }
+  .exam-bottom {
+    display: grid; grid-template-columns: 1fr 1.2fr 1.4fr; gap: 8px;
+    padding: 10px 12px; background: #1e293b; border-top: 1px solid #334155;
+    flex-shrink: 0;
+  }
+  .nav-btn {
+    min-height: 54px; border: none; border-radius: 12px;
+    font-size: 15px; font-weight: 800; cursor: pointer; color: #fff;
+  }
+
+  /* PALETTE DRAWER */
+  .drawer {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.96);
+    z-index: 900; flex-direction: column; padding: 16px;
+  }
+  .drawer.active { display: flex; }
+  .pal-grid {
+    flex: 1; display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 10px; overflow-y: auto; padding: 12px 0; align-content: start;
+  }
+  .pal-item {
+    min-height: 48px; border-radius: 10px; border: 1px solid #475569;
+    background: #1e293b; color: #f8fafc; font-weight: 800; font-size: 15px;
+  }
+  .pal-item.ans { background: #059669; border-color: #10b981; }
+  .pal-item.rev { background: #7c3aed; border-color: #a78bfa; }
+  .pal-item.cur { outline: 3px solid #38bdf8; }
+</style>
+</head>
+<body>
+
+<!-- HOME SCREEN -->
+<div id="homeScreen" class="screen active">
+  <div class="home-wrap">
+
+    <!-- CARD 1: LOAD EXISTING PDF -->
+    <div class="card card-load">
+      <div class="sec-label">1. Open Existing Exam Paper</div>
+      <button class="btn-big btn-primary" onclick="triggerImportPdf()">
+        📄 Import Exam PDF (Native Engine)
+      </button>
+    </div>
+
+    <!-- CARD 2: BUILT-IN & 3RD PARTY AI PAPER + PDF GENERATOR -->
+    <div class="card card-ai">
+      <div class="sec-label">2. AI Exam Paper &amp; PDF Generator</div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="row-2">
+          <select id="aiEngine" onchange="toggleApiKeyBox()">
+            <option value="free">Built-In Free Internet AI</option>
+            <option value="gemini">Google Gemini 2.0 Flash</option>
+            <option value="groq">Groq (Llama-3.3 70B)</option>
+            <option value="openai">OpenAI (GPT-4o-mini)</option>
+          </select>
+          <select id="qCount">
+            <option value="10">10 Questions</option>
+            <option value="25" selected>25 Questions</option>
+            <option value="50">50 Questions</option>
+            <option value="100">100 Questions</option>
+          </select>
+        </div>
+
+        <input id="apiKeyInput" type="password" placeholder="Paste API Key (saved locally on device)" style="display:none;" onchange="saveKey()" />
+
+        <textarea id="aiPrompt" placeholder="Enter topic or exam prompt (e.g., MAH MBA CET 2027 Full Mix: Puzzles, Syllogisms, DI, Quant &amp; RC)"></textarea>
+
+        <button class="btn-big btn-emerald" onclick="runAiGenerate(false)">
+          ⚡ Generate &amp; Start Mock Test
+        </button>
+        <button class="btn-big btn-amber" onclick="runAiGenerate(true)">
+          📥 Generate Paper &amp; Save as PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- CARD 3: ONLINE SEARCH ENGINES FOR PDFS -->
+    <div class="card card-web">
+      <div class="sec-label">3. Search &amp; Download PDFs Online</div>
+      <div class="chip-grid">
+        <button class="chip-btn" onclick="openWeb('https://www.google.com/search?q=MAH+MBA+CET+mock+test+question+paper+with+solutions+filetype%3Apdf')">🔍 Google PDFs</button>
+        <button class="chip-btn" onclick="openWeb('https://gemini.google.com/')">✨ Gemini AI</button>
+        <button class="chip-btn" onclick="openWeb('https://chatgpt.com/')">🤖 ChatGPT</button>
+        <button class="chip-btn" onclick="openWeb('https://www.perplexity.ai/')">🌐 Perplexity</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- EXAM SCREEN -->
+<div id="examScreen" class="screen">
+  <div class="exam-top">
+    <button class="top-btn btn-slate" style="color:#fff;" onclick="goHome()">🏠 Home</button>
+    <div class="badge" id="qCounter">Q 1 / 1</div>
+    <div class="badge" id="timerBox">150:00</div>
+    <button class="top-btn btn-primary" onclick="exportExamPdf()">📥 PDF</button>
+    <button class="top-btn btn-slate" style="color:#fff;" onclick="toggleDrawer(true)">☰</button>
+  </div>
+
+  <div class="exam-body">
+    <div class="q-box" id="qStem">Loading...</div>
+    <div class="opts-wrap" id="optsList"></div>
+    <div id="expBox" style="display:none; background:#064e3b; border:1px solid #10b981; border-radius:12px; padding:12px; font-size:14px;"></div>
+  </div>
+
+  <div class="exam-bottom">
+    <button class="nav-btn btn-slate" onclick="clearAns()">Clear</button>
+    <button class="nav-btn" style="background:#7c3aed;" onclick="markReview()">Review &amp; Next</button>
+    <button class="nav-btn btn-emerald" onclick="saveNext()">Save &amp; Next →</button>
+  </div>
+</div>
+
+<!-- QUESTION PALETTE DRAWER -->
+<div id="paletteDrawer" class="drawer">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <span style="font-size:18px; font-weight:800;">Question Palette</span>
+    <button class="top-btn btn-slate" style="color:#fff;" onclick="toggleDrawer(false)">✕ Close</button>
+  </div>
+  <div class="pal-grid" id="palGrid"></div>
+  <button class="btn-big btn-emerald" onclick="submitExam()">✅ Submit &amp; View Solutions</button>
+</div>
+
+<!-- PROGRESS OVERLAY -->
+<div id="loader" class="overlay">
+  <div class="spinner"></div>
+  <div id="loaderMsg" style="font-size:17px; font-weight:700; line-height:1.4;">Working...</div>
+</div>
+
+<script>
+  let questions = [];
+  let curIdx = 0;
+  let userAns = {};
+  let reviewSet = new Set();
+  let submitted = false;
+  let timerSec = 150 * 60;
+  let timerId = null;
+
+  window.onload = () => {
+    const savedEngine = localStorage.getItem("cbt_engine") || "free";
+    document.getElementById("aiEngine").value = savedEngine;
+    toggleApiKeyBox();
+  };
+
+  function toggleApiKeyBox() {
+    const eng = document.getElementById("aiEngine").value;
+    localStorage.setItem("cbt_engine", eng);
+    const keyBox = document.getElementById("apiKeyInput");
+    if (eng === "free") {
+      keyBox.style.display = "none";
+    } else {
+      keyBox.style.display = "block";
+      keyBox.value = localStorage.getItem("cbt_key_" + eng) || "";
+    }
+  }
+
+  function saveKey() {
+    const eng = document.getElementById("aiEngine").value;
+    localStorage.setItem("cbt_key_" + eng, document.getElementById("apiKeyInput").value.trim());
+  }
+
+  function showLoader(msg) {
+    document.getElementById("loaderMsg").innerText = msg;
+    document.getElementById("loader").classList.add("active");
+  }
+
+  function hideLoader() {
+    document.getElementById("loader").classList.remove("active");
+  }
+
+  window.onNativePdfProgress = (msg) => showLoader(msg);
+  window.onNativePdfError = (err) => {
+    hideLoader();
+    alert("Error: " + err);
+  };
+
+  window.onNativePdfComplete = () => loadExamFromNative();
+  window.onAiExamReady = (savedPdf) => loadExamFromNative();
+
+  function loadExamFromNative() {
+    try {
+      const raw = window.AndroidNative.readParsedExamFile();
+      const parsed = JSON.parse(raw);
+      hideLoader();
+      if (!parsed || parsed.length === 0) {
+        alert("No questions extracted. Try another PDF or AI prompt.");
+        return;
+      }
+      questions = parsed;
+      curIdx = 0;
+      userAns = {};
+      reviewSet.clear();
+      submitted = false;
+      startTimer();
+      document.getElementById("homeScreen").classList.remove("active");
+      document.getElementById("examScreen").classList.add("active");
+      renderQuestion();
+    } catch (e) {
+      hideLoader();
+      alert("Load error: " + e.message);
+    }
+  }
+
+  function triggerImportPdf() {
+    if (window.AndroidNative && window.AndroidNative.openPdfPicker) {
+      window.AndroidNative.openPdfPicker();
+    } else {
+      alert("Native bridge unavailable.");
+    }
+  }
+
+  function runAiGenerate(savePdf) {
+    const eng = document.getElementById("aiEngine").value;
+    const key = document.getElementById("apiKeyInput").value.trim();
+    const count = parseInt(document.getElementById("qCount").value, 10);
+    let prompt = document.getElementById("aiPrompt").value.trim();
+    if (!prompt) {
+      prompt = "MAH MBA CET 2027 Mock Test covering Logical Reasoning, Abstract Reasoning, Quantitative Aptitude, and Verbal Ability";
+    }
+    if (eng !== "free" && !key) {
+      alert("Please paste your " + eng.toUpperCase() + " API key first, or select 'Built-In Free Internet AI'.");
+      return;
+    }
+    showLoader("Generating " + count + " exam questions via internet AI...");
+    if (window.AndroidNative && window.AndroidNative.generateAiExam) {
+      window.AndroidNative.generateAiExam(eng, key, prompt, count, savePdf);
+    } else {
+      hideLoader();
+      alert("Native AI bridge unavailable.");
+    }
+  }
+
+  function exportExamPdf() {
+    if (!questions || questions.length === 0) return;
+    showLoader("Saving Exam Paper & Answer Key as PDF...");
+    if (window.AndroidNative && window.AndroidNative.exportCurrentJsonToPdf) {
+      window.AndroidNative.exportCurrentJsonToPdf("MAH MBA CET Practice Paper", JSON.stringify(questions));
+    }
+  }
+
+  window.onPdfSavedToast = (name) => hideLoader();
+
+  function openWeb(url) {
+    if (window.AndroidNative && window.AndroidNative.openExternalUrl) {
+      window.AndroidNative.openExternalUrl(url);
+    } else {
+      window.open(url, "_blank");
+    }
+  }
+
+  function startTimer() {
+    if (timerId) clearInterval(timerId);
+    timerSec = Math.max(10, questions.length) * 45;
+    timerId = setInterval(() => {
+      if (timerSec > 0) timerSec--;
+      const m = Math.floor(timerSec / 60);
+      const s = timerSec % 60;
+      document.getElementById("timerBox").innerText = m + ":" + (s < 10 ? "0" : "") + s;
+    }, 1000);
+  }
+
+  function renderQuestion() {
+    const q = questions[curIdx];
+    document.getElementById("qCounter").innerText = "Q " + (curIdx + 1) + " / " + questions.length;
+    let stemHtml = "<div style='font-size:12px;color:#38bdf8;font-weight:700;margin-bottom:6px;'>" + (q.topic || "General") + "</div>" + (q.q || "");
+    if (q.image) {
+      stemHtml += "<img src='" + q.image + "' />";
+    }
+    document.getElementById("qStem").innerHTML = stemHtml;
+
+    const optsWrap = document.getElementById("optsList");
+    optsWrap.innerHTML = "";
+    const opts = q.options || [];
+    opts.forEach((optText, i) => {
+      const btn = document.createElement("button");
+      btn.className = "opt-btn";
+      if (!submitted && userAns[curIdx] === i) btn.classList.add("selected");
+      if (submitted) {
+        if (i === q.ans) btn.classList.add("correct");
+        else if (userAns[curIdx] === i) btn.classList.add("wrong");
+      }
+      btn.innerHTML = "<span class='opt-tag'>" + String.fromCharCode(65 + i) + "</span><span>" + optText + "</span>";
+      btn.onclick = () => {
+        if (!submitted) {
+          userAns[curIdx] = i;
+          renderQuestion();
+        }
+      };
+      optsWrap.appendChild(btn);
+    });
+
+    const expBox = document.getElementById("expBox");
+    if (submitted) {
+      expBox.style.display = "block";
+      expBox.innerHTML = "<strong>Solution:</strong> " + (q.exp || "Correct option: " + String.fromCharCode(65 + (q.ans || 0)));
+    } else {
+      expBox.style.display = "none";
+    }
+  }
+
+  function clearAns() {
+    if (submitted) return;
+    delete userAns[curIdx];
+    reviewSet.delete(curIdx);
+    renderQuestion();
+  }
+
+  function markReview() {
+    reviewSet.add(curIdx);
+    if (curIdx + 1 < questions.length) curIdx++;
+    renderQuestion();
+  }
+
+  function saveNext() {
+    if (curIdx + 1 < questions.length) {
+      curIdx++;
+      renderQuestion();
+    } else {
+      toggleDrawer(true);
+    }
+  }
+
+  function toggleDrawer(open) {
+    const d = document.getElementById("paletteDrawer");
+    if (!open) { d.classList.remove("active"); return; }
+    const grid = document.getElementById("palGrid");
+    grid.innerHTML = "";
+    questions.forEach((_, i) => {
+      const b = document.createElement("button");
+      b.className = "pal-item";
+      if (userAns[i] !== undefined) b.classList.add("ans");
+      if (reviewSet.has(i)) b.classList.add("rev");
+      if (i === curIdx) b.classList.add("cur");
+      b.innerText = (i + 1);
+      b.onclick = () => {
+        curIdx = i;
+        toggleDrawer(false);
+        renderQuestion();
+      };
+      grid.appendChild(b);
+    });
+    d.classList.add("active");
+  }
+
+  function submitExam() {
+    submitted = true;
+    toggleDrawer(false);
+    let score = 0;
+    questions.forEach((q, i) => {
+      if (userAns[i] === q.ans) score++;
+    });
+    alert("Test Submitted! Score: " + score + " / " + questions.length);
+    curIdx = 0;
+    renderQuestion();
+  }
+
+  function goHome() {
+    if (timerId) clearInterval(timerId);
+    document.getElementById("examScreen").classList.remove("active");
+    document.getElementById("homeScreen").classList.add("active");
+  }
+</script>
+</body>
+</html>
