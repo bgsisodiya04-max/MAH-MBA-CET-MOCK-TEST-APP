@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100dvh;
+    width: 100%;
+    background: #0b1120;
+    color: #f8fafc;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .screen {
+    display: none;
+    height: 100dvh;
+    width: 100%;
+    flex-direction: column;
+  }
+  .screen.active { display: flex; }
+
+  /* HOME SCREEN - FULL STRETCH ZERO BLACK SPACE */
+  #homeScreen {
+    padding: 12px;
+    gap: 12px;
+    justify-content: space-between;
+  }
+  .card {
+    background: #131c31;
+    border: 1px solid #24324d;
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-grow {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .card-label {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .free-key-link {
+    background: #1e293b;
+    color: #38bdf8;
+    border: 1px solid #0284c7;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: 0;
+    cursor: pointer;
+  }
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 10px;
+  }
+  select, input, textarea {
+    width: 100%;
+    background: #0b1120;
+    color: #f8fafc;
+    border: 1.5px solid #2d3f63;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+  }
+  select:focus, input:focus, textarea:focus { border-color: #3b82f6; }
+  textarea {
+    flex: 1;
+    min-height: 76px;
+    resize: none;
+    line-height: 1.4;
+  }
+  .btn-big {
+    width: 100%;
+    min-height: 58px;
+    border: none;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 800;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+  }
+  .btn-big:active { transform: scale(0.985); }
+  .btn-blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+  .btn-green { background: linear-gradient(135deg, #059669, #047857); }
+  .btn-orange { background: linear-gradient(135deg, #d97706, #b45309); }
+
+  .web-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .btn-web {
+    min-height: 52px;
+    background: #0b1120;
+    border: 1.5px solid #2d3f63;
+    border-radius: 12px;
+    color: #e2e8f0;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-web:active { background: #1e293b; }
+
+  /* PROGRESS OVERLAY */
+  #loaderOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 17, 32, 0.94);
+    z-index: 999;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    gap: 16px;
+  }
+  .spinner {
+    width: 52px;
+    height: 52px;
+    border: 5px solid #1e293b;
+    border-top-color: #3b82f6;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loaderText { font-size: 17px; font-weight: 700; color: #e2e8f0; line-height: 1.45; }
+
+  /* EXAM SCREEN - FULL HEIGHT STRETCH */
+  #examScreen { background: #f8fafc; color: #0f172a; }
+  .exam-top {
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .badge-q {
+    background: #2563eb;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 15px;
+  }
+  .timer-box {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    font-size: 16px;
+    color: #fbbf24;
+  }
+  .top-actions { display: flex; gap: 8px; }
+  .btn-top {
+    background: #1e293b;
+    color: #fff;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .btn-submit { background: #dc2626; border-color: #ef4444; }
+
+  .sec-bar {
+    display: flex;
+    overflow-x: auto;
+    background: #e2e8f0;
+    padding: 6px;
+    gap: 6px;
+  }
+  .sec-pill {
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    background: #fff;
+    color: #334155;
+    border: none;
+  }
+  .sec-pill.active { background: #1d4ed8; color: #fff; }
+
+  .exam-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .q-stem {
+    font-size: 16.5px;
+    line-height: 1.55;
+    font-weight: 600;
+    color: #0f172a;
+  }
+  .q-img {
+    max-width: 100%;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    margin-top: 10px;
+  }
+  .options-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: auto;
+  }
+  .opt-btn {
+    min-height: 58px;
+    width: 100%;
+    background: #ffffff;
+    border: 2px solid #cbd5e1;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    font-size: 16px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+  }
+  .opt-btn.selected {
+    background: #eff6ff;
+    border-color: #2563eb;
+  }
+  .opt-btn.correct { background: #dcfce7; border-color: #16a34a; }
+  .opt-btn.wrong { background: #fee2e2; border-color: #dc2626; }
+  .opt-tag {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .opt-btn.selected .opt-tag { background: #2563eb; color: #fff; }
+
+  .exp-box {
+    display: none;
+    background: #fef9c3;
+    border: 1.5px solid #eab308;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14.5px;
+    line-height: 1.45;
+  }
+
+  .exam-bottom {
+    background: #ffffff;
+    border-top: 1px solid #cbd5e1;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1.4fr;
+    gap: 8px;
+  }
+  .nav-btn {
+    min-height: 54px;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .nav-clear { background: #64748b; }
+  .nav-review { background: #7c3aed; }
+  .nav-next { background: #16a34a; }
+
+  /* PALETTE DRAWER */
+  #paletteModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.85);
+    z-index: 900;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .palette-sheet {
+    background: #fff;
+    color: #0f172a;
+    border-radius: 20px 20px 0 0;
+    padding: 16px;
+    max-height: 75dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .pal-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .pal-item {
+    height: 46px;
+    border-radius: 10px;
+    border: 1.5px solid #cbd5e1;
+    font-weight: 800;
+    font-size: 15px;
+    background: #f1f5f9;
+  }
+  .pal-item.ans { background: #16a34a; color: #fff; border-color: #15803d; }
+  .pal-item.rev { background: #7c3aed; color: #fff; border-color: #6d28d9; }
+  .pal-item.curr { outline: 3px solid #2563eb; }
+</style>
+</head>
+<body>
+
+<div id="loaderOverlay">
+  <div class="spinner"></div>
+  <div id="loaderText">Processing...</div>
+</div>
+
+<!-- HOME SCREEN -->
+<div id="homeScreen" class="screen active">
+  <div class="card">
+    <div class="card-label">1. Open Existing Exam Paper</div>
+    <button class="btn-big btn-blue" onclick="triggerImportPdf()">
+      📄 Import Exam PDF (Native Engine)
+    </button>
+  </div>
+
+  <div class="card card-grow">
+    <div class="card-label">
+      <span>2. AI Exam Paper &amp; PDF Generator</span>
+      <button class="free-key-link" id="getKeyBtn" onclick="openFreeKeyPage()">Get Free Key ↗</button>
+    </div>
+
+    <div class="row-2">
+      <select id="aiProvider" onchange="onProviderChange()">
+        <option value="gemini" selected>Google Gemini 2.0 (Free Key)</option>
+        <option value="groq">Groq Llama-3.3 70B (Free Key)</option>
+        <option value="openai">OpenAI (GPT-4o-mini)</option>
+        <option value="free">Built-In Free AI (Basic)</option>
+      </select>
+      <select id="qCount">
+        <option value="10">10 Questions</option>
+        <option value="25" selected>25 Questions</option>
+        <option value="50">50 Questions</option>
+        <option value="100">100 Questions</option>
+      </select>
+    </div>
+
+    <input type="password" id="apiKeyInput" placeholder="Paste Free Gemini / Groq Key (saved on device)" oninput="saveKeyLocally()">
+
+    <textarea id="aiPrompt" placeholder="Example: Full MAH MBA CET mock test with Seating Arrangement, Syllogisms, Data Interpretation, Arithmetic, and Reading Comprehension">Generate an authentic MAH MBA CET mock test with Logical Reasoning puzzles, Syllogisms, Quantitative Aptitude word problems, and Verbal Ability questions.</textarea>
+
+    <button class="btn-big btn-green" onclick="startAiGeneration(false)">
+      ⚡ Generate &amp; Start Mock Test
+    </button>
+    <button class="btn-big btn-orange" onclick="startAiGeneration(true)">
+      📥 Generate Paper &amp; Save as PDF
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-label">3. Search &amp; Download PDFs Online</div>
+    <div class="web-grid">
+      <button class="btn-web" onclick="openWeb('https://www.google.com/search?q=MAH+MBA+CET+mock+test+question+paper+with+solutions+filetype:pdf')">🔍 Google PDFs</button>
+      <button class="btn-web" onclick="openWeb('https://gemini.google.com')">✨ Gemini AI</button>
+      <button class="btn-web" onclick="openWeb('https://chatgpt.com')">🤖 ChatGPT</button>
+      <button class="btn-web" onclick="openWeb('https://www.perplexity.ai')">🌐 Perplexity</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXAM SCREEN -->
+<div id="examScreen" class="screen">
+  <div class="exam-top">
+    <div class="badge-q" id="qCounter">Q 1 / 25</div>
+    <div class="timer-box" id="timerDisplay">150:00</div>
+    <div class="top-actions">
+      <button class="btn-top" onclick="exportExamPdf()">PDF</button>
+      <button class="btn-top" onclick="togglePalette(true)">☰</button>
+      <button class="btn-top btn-submit" onclick="submitExam()">Submit</button>
+    </div>
+  </div>
+
+  <div class="sec-bar">
+    <button class="sec-pill active" onclick="jumpSection('All', this)">All</button>
+    <button class="sec-pill" onclick="jumpSection('Logical Reasoning', this)">Logical</button>
+    <button class="sec-pill" onclick="jumpSection('Abstract Reasoning', this)">Abstract</button>
+    <button class="sec-pill" onclick="jumpSection('Quantitative Aptitude', this)">Quant</button>
+    <button class="sec-pill" onclick="jumpSection('Verbal Ability & RC', this)">Verbal</button>
+  </div>
+
+  <div class="exam-body">
+    <div>
+      <div class="q-stem" id="qStem">Loading question...</div>
+      <img id="qImg" class="q-img" style="display:none;" alt="Diagram">
+    </div>
+
+    <div class="exp-box" id="expBox"></div>
+
+    <div class="options-wrap" id="optionsWrap"></div>
+  </div>
+
+  <div class="exam-bottom">
+    <button class="nav-btn nav-clear" onclick="clearResponse()">Clear</button>
+    <button class="nav-btn nav-review" onclick="markReviewNext()">Review &amp; Next</button>
+    <button class="nav-btn nav-next" onclick="saveAndNext()">Save &amp; Next →</button>
+  </div>
+</div>
+
+<!-- PALETTE MODAL -->
+<div id="paletteModal" onclick="if(event.target===this) togglePalette(false)">
+  <div class="palette-sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:17px;">Question Palette</strong>
+      <button class="btn-top" onclick="goHome()">Exit Test</button>
+    </div>
+    <div class="pal-grid" id="palGrid"></div>
+  </div>
+</div>
+
+<script>
+  let questions = [];
+  let currentIdx = 0;
+  let userAnswers = {};
+  let markedReview = {};
+  let submitted = false;
+  let timerSeconds = 150 * 60;
+  let timerInterval = null;
+
+  window.onload = function() {
+    const savedProvider = localStorage.getItem('cbt_provider') || 'gemini';
+    document.getElementById('aiProvider').value = savedProvider;
+    onProviderChange();
+  };
+
+  function onProviderChange() {
+    const p = document.getElementById('aiProvider').value;
+    localStorage.setItem('cbt_provider', p);
+    const keyInput = document.getElementById('apiKeyInput');
+    const getKeyBtn = document.getElementById('getKeyBtn');
+    if (p === 'free') {
+      keyInput.style.display = 'none';
+      getKeyBtn.style.display = 'none';
+    } else {
+      keyInput.style.display = 'block';
+      getKeyBtn.style.display = (p === 'gemini' || p === 'groq') ? 'inline-block' : 'none';
+      keyInput.value = localStorage.getItem('cbt_key_' + p) || '';
+      keyInput.placeholder = p === 'gemini'
+        ? 'Paste Free Google Gemini API Key (AIza...)'
+        : (p === 'groq' ? 'Paste Free Groq API Key (gsk_...)' : 'Paste OpenAI API Key (sk-...)');
+    }
+  }
+
+  function saveKeyLocally() {
+    const p = document.getElementById('aiProvider').value;
+    localStorage.setItem('cbt_key_' + p, document.getElementById('apiKeyInput').value.trim());
+  }
+
+  function openFreeKeyPage() {
+    const p = document.getElementById('aiProvider').value;
+    const url = p === 'groq' ? 'https://console.groq.com/keys' : 'https://aistudio.google.com/app/apikey';
+    openWeb(url);
+  }
+
+  function openWeb(url) {
+    if (window.AndroidNative && AndroidNative.openExternalUrl) {
+      AndroidNative.openExternalUrl(url);
+    } else {
+      window.open(url, '_blank');
+    }
+  }
+
+  function showLoader(msg) {
+    document.getElementById('loaderText').innerText = msg;
+    document.getElementById('loaderOverlay').style.display = 'flex';
+  }
+  function hideLoader() {
+    document.getElementById('loaderOverlay').style.display = 'none';
+  }
+
+  function triggerImportPdf() {
+    if (window.AndroidNative && AndroidNative.openPdfPicker) {
+      AndroidNative.openPdfPicker();
+    } else {
+      alert('Native Android engine not detected.');
+    }
+  }
+
+  function startAiGeneration(savePdf) {
+    const provider = document.getElementById('aiProvider').value;
+    const apiKey = document.getElementById('apiKeyInput').value.trim();
+    const count = parseInt(document.getElementById('qCount').value, 10) || 25;
+    const prompt = document.getElementById('aiPrompt').value.trim();
+
+    if (provider !== 'free' && !apiKey) {
+      alert('Please paste your free ' + provider.toUpperCase() + ' API key first (tap "Get Free Key ↗" at top right).');
+      return;
+    }
+    showLoader('Starting AI exam engine (' + count + ' questions)...');
+    if (window.AndroidNative && AndroidNative.generateAiExam) {
+      AndroidNative.generateAiExam(provider, apiKey, prompt, count, savePdf);
+    } else {
+      hideLoader();
+      alert('Native Android bridge unavailable.');
+    }
+  }
+
+  window.onNativePdfProgress = function(msg) {
+    showLoader(msg);
+  };
+
+  window.onNativePdfError = function(err) {
+    hideLoader();
+    alert('Error: ' + err);
+  };
+
+  window.onNativePdfSaved = function(fileName, count) {
+    hideLoader();
+    alert('Success! Saved "' + fileName + '" (' + count + ' questions) to your Downloads folder.');
+  };
+
+  window.onNativePdfComplete = function() {
+    hideLoader();
+    if (window.AndroidNative && AndroidNative.readParsedExamFile) {
+      try {
+        const raw = AndroidNative.readParsedExamFile();
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.length === 0) {
+          alert('No questions could be extracted.');
+          return;
+        }
+        launchExam(parsed);
+      } catch (e) {
+        alert('Parse read error: ' + e.message);
+      }
+    }
+  };
+
+  function launchExam(qList) {
+    questions = qList;
+    currentIdx = 0;
+    userAnswers = {};
+    markedReview = {};
+    submitted = false;
+    document.getElementById('homeScreen').classList.remove('active');
+    document.getElementById('examScreen').classList.add('active');
+    startTimer();
+    renderQuestion();
+  }
+
+  function goHome() {
+    togglePalette(false);
+    clearInterval(timerInterval);
+    document.getElementById('examScreen').classList.remove('active');
+    document.getElementById('homeScreen').classList.add('active');
+  }
+
+  function startTimer() {
+    clearInterval(timerInterval);
+    timerSeconds = Math.max(15 * 60, Math.round(questions.length * 45));
+    timerInterval = setInterval(() => {
+      if (submitted) return;
+      timerSeconds--;
+      if (timerSeconds <= 0) {
+        submitExam();
+        return;
+      }
+      const m = Math.floor(timerSeconds / 60);
+      const s = timerSeconds % 60;
+      document.getElementById('timerDisplay').innerText =
+        String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }, 1000);
+  }
+
+  function renderQuestion() {
+    const q = questions[currentIdx];
+    document.getElementById('qCounter').innerText = 'Q ' + (currentIdx + 1) + ' / ' + questions.length;
+    document.getElementById('qStem').innerHTML = q.q || '';
+
+    const imgEl = document.getElementById('qImg');
+    if (q.image) {
+      imgEl.src = q.image;
+      imgEl.style.display = 'block';
+    } else {
+      imgEl.style.display = 'none';
+    }
+
+    const wrap = document.getElementById('optionsWrap');
+    wrap.innerHTML = '';
+    const opts = q.options || [];
+    opts.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn';
+      if (userAnswers[currentIdx] === idx) btn.classList.add('selected');
+      if (submitted) {
+        if (idx === q.ans) btn.classList.add('correct');
+        else if (userAnswers[currentIdx] === idx) btn.classList.add('wrong');
+      }
+      btn.innerHTML = '<span class="opt-tag">' + String.fromCharCode(65 + idx) + '</span><span>' + opt + '</span>';
+      btn.onclick = () => {
+        if (!submitted) {
+          userAnswers[currentIdx] = idx;
+          renderQuestion();
+        }
+      };
+      wrap.appendChild(btn);
+    });
+
+    const expBox = document.getElementById('expBox');
+    if (submitted) {
+      expBox.style.display = 'block';
+      expBox.innerHTML = '<strong>Answer: (' + String.fromCharCode(65 + (q.ans || 0)) + ')</strong><br>' + (q.exp || '');
+    } else {
+      expBox.style.display = 'none';
+    }
+  }
+
+  function clearResponse() {
+    if (submitted) return;
+    delete userAnswers[currentIdx];
+    delete markedReview[currentIdx];
+    renderQuestion();
+  }
+
+  function markReviewNext() {
+    markedReview[currentIdx] = true;
+    if (currentIdx < questions.length - 1) currentIdx++;
+    renderQuestion();
+  }
+
+  function saveAndNext() {
+    if (currentIdx < questions.length - 1) currentIdx++;
+    renderQuestion();
+  }
+
+  function jumpSection(sec, btnEl) {
+    document.querySelectorAll('.sec-pill').forEach(b => b.classList.remove('active'));
+    btnEl.classList.add('active');
+    if (sec === 'All') {
+      currentIdx = 0;
+      renderQuestion();
+      return;
+    }
+    const found = questions.findIndex(q => (q.topic || '').toLowerCase().includes(sec.split(' ')[0].toLowerCase()));
+    if (found >= 0) {
+      currentIdx = found;
+      renderQuestion();
+    }
+  }
+
+  function togglePalette(show) {
+    const modal = document.getElementById('paletteModal');
+    if (!show) {
+      modal.style.display = 'none';
+      return;
+    }
+    const grid = document.getElementById('palGrid');
+    grid.innerHTML = '';
+    questions.forEach((_, idx) => {
+      const b = document.createElement('button');
+      b.className = 'pal-item';
+      if (userAnswers[idx] !== undefined) b.classList.add('ans');
+      else if (markedReview[idx]) b.classList.add('rev');
+      if (idx === currentIdx) b.classList.add('curr');
+      b.innerText = idx + 1;
+      b.onclick = () => {
+        currentIdx = idx;
+        togglePalette(false);
+        renderQuestion();
+      };
+      grid.appendChild(b);
+    });
+    modal.style.display = 'flex';
+  }
+
+  function submitExam() {
+    if (submitted) return;
+    submitted = true;
+    clearInterval(timerInterval);
+    let score = 0;
+    questions.forEach((q, idx) => {
+      if (userAnswers[idx] !== undefined && userAnswers[idx] === q.ans) score++;
+    });
+    alert('Test Submitted! Score: ' + score + ' / ' + questions.length);
+    renderQuestion();
+  }
+
+  function exportExamPdf() {
+    if (window.AndroidNative && AndroidNative.exportCurrentExamToPdf) {
+      AndroidNative.exportCurrentExamToPdf('MAH MBA CET Exam Paper');
+    }
+  }
+</script>
+</body>
+</html>
